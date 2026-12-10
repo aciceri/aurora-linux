@@ -168,66 +168,6 @@
 	status = "disabled";
 };
 
-/*
- * The six speaker amplifiers (ADT /arm-io/i2c1/audio-speaker* and /arm-io/i2c3/audio-speaker*,
- * SN012776) share one shutdown line, AP pin 107 (function-reset of the first), and one fault
- * interrupt, pin 106. The ADT's speaker-config gives each amp a transmit slot N with its
- * voltage sense in slot 4N and current sense in 4N+2, and names the amps by speakerN:
- * 0 left woofer 1, 1 right woofer 1, 2 left woofer 2, 3 right woofer 2, 4 left tweeter,
- * 5 right tweeter.
- *
- * There is no sound card yet: the AOP audio driver is not on this branch, and the jack codec
- * (i2c2) is not described. The amps stay in shutdown until a stream asks for them.
- */
-/ {
-	speaker_sdz: regulator-sn012776-sdz {
-		compatible = "regulator-fixed";
-		regulator-name = "sn012776-sdz";
-		gpios = <&pinctrl_ap 107 GPIO_ACTIVE_HIGH>;
-		enable-active-high;
-	};
-};
-
-&i2c1 {
-	status = "okay";
-
-	speaker_left_woof1: codec@38 {
-		compatible = "ti,sn012776", "ti,tas2764";
-		reg = <0x38>;
-		SDZ-supply = <&speaker_sdz>;
-		apple,sdz-group-fail-closed;
-		#sound-dai-cells = <0>;
-		sound-name-prefix = "Left Woofer 1";
-		interrupts-extended = <&pinctrl_ap 106 IRQ_TYPE_LEVEL_LOW>;
-		ti,imon-slot-no = <2>;
-		ti,vmon-slot-no = <0>;
-	};
-
-	speaker_left_woof2: codec@39 {
-		compatible = "ti,sn012776", "ti,tas2764";
-		reg = <0x39>;
-		SDZ-supply = <&speaker_sdz>;
-		apple,sdz-group-fail-closed;
-		#sound-dai-cells = <0>;
-		sound-name-prefix = "Left Woofer 2";
-		interrupts-extended = <&pinctrl_ap 106 IRQ_TYPE_LEVEL_LOW>;
-		ti,imon-slot-no = <10>;
-		ti,vmon-slot-no = <8>;
-	};
-
-	speaker_left_tweet: codec@3a {
-		compatible = "ti,sn012776", "ti,tas2764";
-		reg = <0x3a>;
-		SDZ-supply = <&speaker_sdz>;
-		apple,sdz-group-fail-closed;
-		#sound-dai-cells = <0>;
-		sound-name-prefix = "Left Tweeter";
-		interrupts-extended = <&pinctrl_ap 106 IRQ_TYPE_LEVEL_LOW>;
-		ti,imon-slot-no = <18>;
-		ti,vmon-slot-no = <16>;
-	};
-};
-
 /* The headphone jack's CS42L84 on i2c2 (t6050-jack.dtsi) */
 #include "t6050-jack.dtsi"
 
@@ -239,9 +179,10 @@
 &pinctrl_ap {
 	/*
 	 * AP pin 81 is PCIe port 1's PERST# (SD reader), 134 and 139 the jack codec's interrupt and
-	 * reset, 138 the Touch ID sensor's data-ready interrupt (t6050-touchid.dtsi).
+	 * reset, 136 and 137 the speaker ID, 138 the Touch ID sensor's data-ready interrupt
+	 * (t6050-touchid.dtsi).
 	 */
-	gpio-reserved-ranges = <0 80>, <82 24>, <108 26>, <135 3>, <140 81>;
+	gpio-reserved-ranges = <0 80>, <82 24>, <108 26>, <135 1>, <140 81>;
 };
 
 /*
@@ -435,57 +376,6 @@
 
 #include "t6050-magsafe.dtsi"
 
-/* The I2C power states have no described parent (SIO), as for i2c1 and i2c2 */
-&ps_i2c3 {
-	/delete-property/ power-domains;
-	status = "okay";
-};
-
-&i2c3 {
-	/*
-	 * The stub's pmgr clock controller has no driver. The ADT gives i2c1, i2c2 and i2c3 the same
-	 * clock-ids (4), so i2c3 takes the reference clock as i2c1 and i2c2 do.
-	 */
-	clocks = <&clkref>;
-	status = "okay";
-
-	speaker_right_woof1: codec@3b {
-		compatible = "ti,sn012776", "ti,tas2764";
-		reg = <0x3b>;
-		SDZ-supply = <&speaker_sdz>;
-		apple,sdz-group-fail-closed;
-		#sound-dai-cells = <0>;
-		sound-name-prefix = "Right Woofer 1";
-		interrupts-extended = <&pinctrl_ap 106 IRQ_TYPE_LEVEL_LOW>;
-		ti,imon-slot-no = <6>;
-		ti,vmon-slot-no = <4>;
-	};
-
-	speaker_right_woof2: codec@3c {
-		compatible = "ti,sn012776", "ti,tas2764";
-		reg = <0x3c>;
-		SDZ-supply = <&speaker_sdz>;
-		apple,sdz-group-fail-closed;
-		#sound-dai-cells = <0>;
-		sound-name-prefix = "Right Woofer 2";
-		interrupts-extended = <&pinctrl_ap 106 IRQ_TYPE_LEVEL_LOW>;
-		ti,imon-slot-no = <14>;
-		ti,vmon-slot-no = <12>;
-	};
-
-	speaker_right_tweet: codec@3d {
-		compatible = "ti,sn012776", "ti,tas2764";
-		reg = <0x3d>;
-		SDZ-supply = <&speaker_sdz>;
-		apple,sdz-group-fail-closed;
-		#sound-dai-cells = <0>;
-		sound-name-prefix = "Right Tweeter";
-		interrupts-extended = <&pinctrl_ap 106 IRQ_TYPE_LEVEL_LOW>;
-		ti,imon-slot-no = <22>;
-		ti,vmon-slot-no = <20>;
-	};
-};
-
 /*
  * ==== The left-front USB-C port (ATC1) ====
  *
@@ -601,6 +491,43 @@
 };
 
 #include "t6050-aop.dtsi"
+
+/*
+ * Sound through the AOP, as on J714s: its audio service runs the serializers, the CS42L84
+ * headphone jack on admac-base-ns TX2/RX2 and the six SN012776 speaker amps
+ * (t6050-sn012776-speakers.dtsi, included after the card). The J714cAP ADT's amps match the
+ * J714s's: /arm-io/i2c1 and i2c3 audio-speaker* at 0x38-0x3d, speaker-config rows 000f0002,
+ * 010f0406, 020f080a, 030f0c0e, 040f1012, 050f1416 (left woofer 1, right woofer 1, left woofer 2,
+ * right woofer 2, left tweeter, right tweeter), amp-tx-zd-config 0xfff0f0f0 and 0xff0f0f0f,
+ * shutdown on AP pin 107, fault interrupt on 106, speaker ID on pins 136 and 137 (valid IDs 0
+ * and 3; this Mac reads 3).
+ */
+/ {
+	sound: sound {
+		compatible = "apple,j714-macaudio", "apple,macaudio";
+		model = "MacBook Pro J714";
+		/* ADT audio-speaker function-speaker-id0 and -id1 */
+		speaker-id-gpios = <&pinctrl_ap 136 GPIO_ACTIVE_HIGH>,
+				   <&pinctrl_ap 137 GPIO_ACTIVE_HIGH>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		dai-link@0 {
+			reg = <0>;
+			link-name = "Headphone Jack";
+
+			cpu {
+				sound-dai = <&aop_audio 0>;
+			};
+
+			codec {
+				sound-dai = <&jack_codec>;
+			};
+		};
+	};
+};
+
+#include "t6050-sn012776-speakers.dtsi"
 
 /*
  * The HDMI port (ATC3, dcpext0's fixed output). The J714cAP ADT matches the J714s's:
