@@ -540,6 +540,10 @@
 #define T6050_DP2HDMI_PWREN_LINE	1
 #include "t6050-atc3-hdmi.dtsi"
 
+/* Keep these before the J714 panel override below. */
+#include "t6050-j714c-sleep.dtsi"
+#include "t6050-j714c-sleep-devices.dtsi"
+
 /*
  * The internal panel, for the boot loader's display handoff, as on the J714s
  * (t6050-j714s-j716s-gpu.dtsi and t6050-j714s-gpu-panel.dtsi): with the dcp and
