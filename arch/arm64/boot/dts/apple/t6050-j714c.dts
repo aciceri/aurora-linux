@@ -545,6 +545,23 @@
 #include "t6050-j714c-sleep-devices.dtsi"
 
 /*
+ * dcpext0 is the HDMI port's engine only: the J714c's USB-C display routes are not described
+ * yet, so its Type-C route to the right port (route@0, t6050-max-atc2.dtsi) stays disabled. With a typec-routes node and no
+ * enabled route the boot loader hands dcpext0 off without a route and leaves atc3_phy and
+ * atc3_dpxbar disabled (apple-dcp: dp-phy -517, probe timeout). Without the node the engine's
+ * route is the fixed one (hdmi-hpd-gpios, no typec-routes), as on the J716s's dcpext1, and aura
+ * enables the PHY, the crossbar and the converter's GPIO controllers with it.
+ */
+&dcpext0 {
+	/delete-property/ apple,typec-dptx-phys;
+	/delete-property/ apple,typec-mux-indices;
+	/delete-node/ typec-routes;
+};
+
+/* The right port's DP endpoint led only to that disabled route (t6050-max-atc2.dtsi) */
+/delete-node/ &hpm2_dp;
+
+/*
  * The internal panel, for the boot loader's display handoff, as on the J714s
  * (t6050-j714s-j716s-gpu.dtsi and t6050-j714s-gpu-panel.dtsi): with the dcp and
  * disp0 aliases aura hands the internal DCP over (ADT iop-dcp-nub uuid
