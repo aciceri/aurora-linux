@@ -612,3 +612,44 @@
 #define T6050_HDMI_PWREN_LINE		2
 #define T6050_DP2HDMI_PWREN_LINE	1
 #include "t6050-atc3-hdmi.dtsi"
+
+/*
+ * The internal panel, for the boot loader's display handoff, as on the J714s
+ * (t6050-j714s-j716s-gpu.dtsi and t6050-j714s-gpu-panel.dtsi): with the dcp and
+ * disp0 aliases aura hands the internal DCP over (ADT iop-dcp-nub uuid
+ * C51FB0C8-C45D-39B0-85BC-520E600FC950 on 27.2, a known image) and enables
+ * these nodes; without them it leaves the boot framebuffer, and apple-mcc waits
+ * for a DCP that never comes.
+ */
+/ {
+	aliases {
+		/* The loader writes apple,notch-height into the "dcp" alias */
+		dcp = &dcp;
+		disp0 = &display;
+	};
+
+	display: display-subsystem {
+		compatible = "apple,display-subsystem";
+		iommus = <&disp0_dart 0>;
+		status = "disabled";
+	};
+};
+
+/* ADT dart-dcp and dart-disp0: vm-base 1 TiB, vm-size 3 TiB */
+&dcp_dart {
+	apple,dma-range = <0x100 0x0 0x300 0x0>;
+};
+
+&disp0_dart {
+	apple,dma-range = <0x100 0x0 0x300 0x0>;
+};
+
+&dcp {
+	/* The 14.2-inch 3024x1964 mini-LED panel, the J714s's */
+	panel {
+		compatible = "apple,panel-j714", "apple,panel-mini-led", "apple,panel";
+		width-mm = <302>;
+		height-mm = <196>;
+		adj-height-mm = <189>;
+	};
+};
