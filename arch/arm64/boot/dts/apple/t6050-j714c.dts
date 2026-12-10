@@ -228,9 +228,8 @@
 	};
 };
 
-&i2c2 {
-	status = "disabled";
-};
+/* The headphone jack's CS42L84 on i2c2 (t6050-jack.dtsi) */
+#include "t6050-jack.dtsi"
 
 /*
  * Only the pins a node here names are exposed, as on the J716c: pin 112's register
@@ -238,8 +237,11 @@
  * fault interrupt and 107 their shutdown line.
  */
 &pinctrl_ap {
-	/* AP pin 138 is the Touch ID sensor's data-ready interrupt (t6050-touchid.dtsi). */
-	gpio-reserved-ranges = <0 80>, <82 24>, <108 30>, <139 82>;
+	/*
+	 * AP pin 81 is PCIe port 1's PERST# (SD reader), 134 and 139 the jack codec's interrupt and
+	 * reset, 138 the Touch ID sensor's data-ready interrupt (t6050-touchid.dtsi).
+	 */
+	gpio-reserved-ranges = <0 80>, <82 24>, <108 26>, <135 3>, <140 81>;
 };
 
 /*
