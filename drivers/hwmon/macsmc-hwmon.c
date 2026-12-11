@@ -1536,6 +1536,29 @@ static void macsmc_hwmon_add_temp_channel(struct macsmc_hwmon_sensors *temp,
 		sensor->attrs |= HWMON_T_LABEL;
 }
 
+/* A discovered key's label from apple,key-labels (<key, label> pairs), if listed */
+static void macsmc_hwmon_key_label(struct macsmc_hwmon *hwmon,
+				   struct macsmc_hwmon_sensor *sensor)
+{
+	struct device_node *np = hwmon->dev->of_node;
+	int i, n = of_property_count_strings(np, "apple,key-labels");
+	const char *key, *label;
+	char name[5];
+
+	if (n <= 0 || n % 2)
+		return;
+	memcpy(name, sensor->label, 4);
+	name[4] = 0;
+	for (i = 0; i < n; i += 2) {
+		if (of_property_read_string_index(np, "apple,key-labels", i, &key) ||
+		    strcmp(key, name))
+			continue;
+		if (!of_property_read_string_index(np, "apple,key-labels", i + 1, &label))
+			strscpy(sensor->label, label, sizeof(sensor->label));
+		return;
+	}
+}
+
 /* Discover reporting-only temperatures without a board-specific key table. */
 static int macsmc_hwmon_discover_temperatures(struct macsmc_hwmon *hwmon)
 {
@@ -1599,6 +1622,12 @@ static int macsmc_hwmon_discover_temperatures(struct macsmc_hwmon *hwmon)
 			sensor->die = true;
 			hwmon->die_count++;
 		}
+		/*
+		 * apple,key-labels: <key, label> string pairs for keys whose location
+		 * the board knows (which core a probe sits on, measured per board).
+		 * Relabelled after the die-key match, which reads the key name.
+		 */
+		macsmc_hwmon_key_label(hwmon, sensor);
 	}
 
 	return 0;

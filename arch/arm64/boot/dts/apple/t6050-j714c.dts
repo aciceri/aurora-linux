@@ -217,6 +217,23 @@
 
 &smc_hwmon {
 	/delete-property/ apple,soc-die-keys;
+
+	/*
+	 * Which discovered key sits on which core, measured on this J714c: one core at a
+	 * time under load for 10 s, the key that rose most (20-33 C, 14-25 C ahead of any
+	 * other) is that core's probe. Performance clusters 0-1 (CPUs 0-11) are Tm*,
+	 * the super cluster (CPUs 12-17) Tp*; every core has two more, cooler probes.
+	 * TVD0 follows every core and the GPU (the SoC die), TVDG leads under GPU load.
+	 * "Core N" and "SoC Temperature" are the labels tools such as btop look for.
+	 */
+	apple,key-labels =
+		"Tm00", "Core 0", "Tm0C", "Core 1", "Tm0O", "Core 2",
+		"Tm0X", "Core 3", "Tm0g", "Core 4", "Tm0p", "Core 5",
+		"Tm1M", "Core 6", "Tm1Y", "Core 7", "Tm1k", "Core 8",
+		"Tm1x", "Core 9", "Tm29", "Core 10", "Tm2L", "Core 11",
+		"Tp00", "Core 12", "Tp0C", "Core 13", "Tp0O", "Core 14",
+		"Tp0X", "Core 15", "Tp0g", "Core 16", "Tp0p", "Core 17",
+		"TVD0", "SoC Temperature", "TVDG", "GPU Temperature";
 	/delete-node/ temperature-TH0x;
 	/delete-node/ temperature-TB0T;
 	/delete-node/ temperature-TCHP;
