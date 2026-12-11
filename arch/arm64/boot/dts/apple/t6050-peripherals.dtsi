@@ -2761,6 +2761,12 @@
 		status = "disabled";
 	};
 
+#ifdef T6050_DCP_ON_DIE0
+};
+
+/* The loader needs a unit-addressed bus in the internal DCP alias path. */
+&die0 {
+#endif
 	/*
 	 * ADT dcp reg[0] (its ASC, the first 0x4000) and reg[1] (iop-vbar), disp0 reg[0..4]
 	 * (display registers and the PMC metadata), as the reviewed dcpext0.
@@ -2785,6 +2791,11 @@
 			iommus = <&disp0_dart 16>;
 		};
 	};
+#ifdef T6050_DCP_ON_DIE0
+};
+
+&{/soc} {
+#endif
 #endif
 
 #if defined(T6050_J714C) || defined(T6050_J714S) || defined(T6050_J716C) || defined(T6050_J716S) || defined(T6050_J775C) || defined(T6050_J873S) || defined(T6050_K114C) || defined(T6050_K114S) || defined(T6050_K116C) || defined(T6050_K116S)
